@@ -86,7 +86,6 @@ details.nested[open] > summary::before{transform:rotate(90deg);}
   </div>
   <div style="position:absolute;bottom:10px;left:12px;color:#ffffff33;font-size:10px;pointer-events:none;"></div>
   <button onclick="resetOrientation()" style="position:absolute;top:12px;right:12px;background:#ffffff11;border:0.5px solid #ffffff33;color:#ffffffcc;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">reset</button>
-  <button onclick="toggleFakeFullscreen()" id="fs-btn" style="position:absolute;top:12px;right:64px;background:#ffffff11;border:0.5px solid #ffffff33;color:#ffffffcc;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">⛶</button>
 
   <div id="touch-left" style="display:none;position:absolute;bottom:20px;left:20px;width:var(--stickSize,324px);height:var(--stickSize,324px);border:1px solid #ff66bb;background:#00000044;touch-action:none;user-select:none;z-index:5;overflow:hidden;box-sizing:border-box;isolation:isolate;">
     <svg width="100%" height="100%" style="position:absolute;top:0;left:0;pointer-events:none;" preserveAspectRatio="none" viewBox="0 0 100 100"><line x1="50" y1="0" x2="50" y2="100" stroke="#ff66bb" stroke-opacity="0.6" stroke-width="0.4" vector-effect="non-scaling-stroke"/><line x1="0" y1="50" x2="100" y2="50" stroke="#ff66bb" stroke-opacity="0.6" stroke-width="0.4" vector-effect="non-scaling-stroke"/></svg>
@@ -109,11 +108,12 @@ details.nested[open] > summary::before{transform:rotate(90deg);}
    </div>
    <div id="desk-dbg" style="font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb99;"></div>
   </div>
-  <div style="position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:transparent;padding:4px 10px;border:0.5px solid #00ff9944;border-radius:6px;">
+  <div id="scale-bar" style="position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:transparent;padding:4px 10px;border:0.5px solid #00ff9944;border-radius:6px;">
     <span style="color:#00ff99cc;font-size:10px;font-family:'Space Mono',monospace;">scale</span>
     <input type="range" id="sl-vpscale" min="0.3" max="1.6" step="0.001" value="1" style="width:120px;accent-color:#00ff99;background:transparent;" oninput="setViewportScale(+this.value)">
     <span id="sv-vpscale" style="color:#00ff99cc;font-size:10px;font-family:'Space Mono',monospace;min-width:32px;text-align:right;">100%</span>
   </div>
+  <button onclick="toggleFakeFullscreen()" id="fs-btn-vp" style="display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#ffffff11;border:0.5px solid #ffffff33;color:#ffffffcc;padding:6px 14px;border-radius:6px;font-size:15px;cursor:pointer;z-index:6;">⛶</button>
 </div>
 
 <div style="display:flex;align-items:center;justify-content:center;position:relative;margin-top:6px;width:100%;">
@@ -122,7 +122,8 @@ details.nested[open] > summary::before{transform:rotate(90deg);}
     <button onclick="applyVeruschka()" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">Veruschka&lt;3</button>
     <button onclick="applyMobile()" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">Mobile</button>
   </div>
-  <div style="text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb88;letter-spacing:0.18em;">v 1.4.1</div>
+  <div style="text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb88;letter-spacing:0.18em;">v 1.4.2</div>
+  <button onclick="toggleFakeFullscreen()" id="fs-btn" style="position:absolute;right:0;background:#ffffff11;border:0.5px solid #ffffff33;color:#ffffffcc;padding:4px 10px;border-radius:6px;font-size:13px;cursor:pointer;">⛶</button>
 </div>
 
 </div>
@@ -520,7 +521,7 @@ function applyVeruschka(){
 
 function applyMobile(){
   applyFullPreset({stick:250,throttle:320,sens:18,expo:0.75,cam:20,cross:2.5,
-    spread:0.7,blocks:0,pillars:0,mega:4,ultra:4,scaff:15,sky:15,flowers:5,flowerScale:6,stars:200,wireframes:false});
+    spread:0.7,blocks:0,pillars:0,mega:4,ultra:4,scaff:15,sky:15,flowers:5,flowerScale:6,stars:200});
 }
 
 function setFOV(deg){
@@ -565,6 +566,12 @@ function setExpoAll(v){
 }
 
 function setViewportScale(s){
+  if(typeof phoneModeOn!=='undefined' && phoneModeOn){
+    // locked in phone mode — revert the slider and ignore
+    const sl=document.getElementById('sl-vpscale');
+    if(sl) sl.value=document.getElementById('vp-container').style.getPropertyValue('--vp-scale')||1;
+    return;
+  }
   document.getElementById('sv-vpscale').textContent=Math.round(s*100)+'%';
   document.getElementById('vp-container').style.setProperty('--vp-scale',s);
 }
@@ -1043,8 +1050,10 @@ function togglePhoneMode(on){
   updateRotateWarning();
   const vp=document.getElementById('vp-container');
   const padStatus=document.getElementById('pad-status');
-  const vpscale=document.getElementById('sl-vpscale');
-  if(vpscale){vpscale.disabled=on;vpscale.style.opacity=on?'0.35':'';vpscale.style.pointerEvents=on?'none':'';}
+  const scaleBar=document.getElementById('scale-bar');
+  if(scaleBar) scaleBar.style.display=on?'none':'flex';
+  const fsVp=document.getElementById('fs-btn-vp');
+  if(fsVp) fsVp.style.display=on?'block':'none';
   if(on){
     vp.style.aspectRatio='unset';
     vp.style.maxWidth='unset';
