@@ -1,3 +1,9 @@
+<div id="rotate-warning" style="display:none;position:fixed;inset:0;z-index:99999;background:#1a0010ee;backdrop-filter:blur(4px);align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;">
+  <div style="font-family:'Space Mono',monospace;color:#ff88cc;font-size:18px;line-height:1.5;text-shadow:0 0 12px #ff66bb88;">
+    <div style="font-size:40px;margin-bottom:12px;">⟳</div>
+    please rotate your device sidewardssss thxx
+  </div>
+</div>
 
 <div style="text-align:center;width:100%;overflow:hidden;">
 <pre style="display:inline-block;text-align:left;font-family:'Space Mono',ui-monospace,'Courier New',monospace;font-size:10px;line-height:1.05;letter-spacing:0;color:#ff88cc;margin:0;overflow:hidden;white-space:pre;text-shadow:0 0 8px #ff66bb55;">
@@ -104,7 +110,7 @@ details.nested[open] > summary::before{transform:rotate(90deg);}
     <button onclick="applyPreset({sens:25.0,throttle:450,expo:0.60,cam:35,dead:0.002})" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">うちは好き</button>
     <button onclick="applyVeruschka()" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">Veruschka&lt;3</button>
   </div>
-  <div style="text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb88;letter-spacing:0.18em;">v 1.3.6</div>
+  <div style="text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb88;letter-spacing:0.18em;">v 1.3.8</div>
 </div>
 
 </div>
@@ -1002,7 +1008,19 @@ const touch={
 };
 const touchAssign={}; // touch.identifier -> 'left' | 'right'
 
+let phoneModeOn=false;
+function updateRotateWarning(){
+  const w=document.getElementById('rotate-warning');
+  if(!w) return;
+  const portrait=window.innerHeight>window.innerWidth;
+  w.style.display=(phoneModeOn&&portrait)?'flex':'none';
+}
+window.addEventListener('resize',updateRotateWarning);
+window.addEventListener('orientationchange',updateRotateWarning);
+
 function togglePhoneMode(on){
+  phoneModeOn=on;
+  updateRotateWarning();
   const vp=document.getElementById('vp-container');
   const padStatus=document.getElementById('pad-status');
   if(on){
@@ -1030,7 +1048,15 @@ function showTouchControls(on){
 }
 
 // auto-enable phone mode on touch-capable mobile devices
-if(('ontouchstart' in window) && Math.min(window.innerWidth,window.innerHeight)<900){
+function isMobileDevice(){
+  const uaMobile=/Android|iPhone|iPad|iPod|Mobile|Windows Phone|webOS|BlackBerry|Opera Mini|IEMobile/i.test(navigator.userAgent||'');
+  const coarse=window.matchMedia&&window.matchMedia('(pointer: coarse)').matches;
+  const touch=('ontouchstart' in window)||(navigator.maxTouchPoints>0)||(navigator.msMaxTouchPoints>0);
+  // iPadOS reports as desktop Safari: catch it via touch + Mac platform
+  const iPadOS=/Macintosh/i.test(navigator.userAgent||'')&&navigator.maxTouchPoints>1;
+  return uaMobile||iPadOS||(touch&&coarse);
+}
+if(isMobileDevice()){
   const cb=document.getElementById('phone-mode');
   if(cb){cb.checked=true;togglePhoneMode(true);}
 }
