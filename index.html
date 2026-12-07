@@ -80,7 +80,7 @@ details.nested[open] > summary::before{transform:rotate(90deg);}
     <circle id="crosshair-dot" cx="20" cy="20" r="1.5" fill="#ffffff"/>
   </svg>
 
-  <div style="position:absolute;top:12px;left:12px;color:#00ff99;font-size:11px;line-height:1.8;pointer-events:none;">
+  <div style="position:absolute;top:12px;left:12px;color:#00ff99;font-size:11px;line-height:1.8;pointer-events:none;font-family:'Space Mono',ui-monospace,monospace;">
     <div id="pad-status">connect controller</div>
     <div id="att"></div>
   </div>
@@ -111,7 +111,7 @@ details.nested[open] > summary::before{transform:rotate(90deg);}
   </div>
   <div style="position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:transparent;padding:4px 10px;border:0.5px solid #00ff9944;border-radius:6px;">
     <span style="color:#00ff99cc;font-size:10px;font-family:'Space Mono',monospace;">scale</span>
-    <input type="range" min="0.3" max="1.6" step="0.001" value="1" style="width:120px;accent-color:#00ff99;background:transparent;" oninput="setViewportScale(+this.value)">
+    <input type="range" id="sl-vpscale" min="0.3" max="1.6" step="0.001" value="1" style="width:120px;accent-color:#00ff99;background:transparent;" oninput="setViewportScale(+this.value)">
     <span id="sv-vpscale" style="color:#00ff99cc;font-size:10px;font-family:'Space Mono',monospace;min-width:32px;text-align:right;">100%</span>
   </div>
 </div>
@@ -122,7 +122,7 @@ details.nested[open] > summary::before{transform:rotate(90deg);}
     <button onclick="applyVeruschka()" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">Veruschka&lt;3</button>
     <button onclick="applyMobile()" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">Mobile</button>
   </div>
-  <div style="text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb88;letter-spacing:0.18em;">v 1.4.0</div>
+  <div style="text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb88;letter-spacing:0.18em;">v 1.4.1</div>
 </div>
 
 </div>
@@ -513,14 +513,14 @@ function applyFullPreset(p){
 }
 
 function applyVeruschka(){
-  applyFullPreset({stick:250,throttle:280,sens:18,expo:0.75,cam:15,cross:2.5,
+  applyFullPreset({stick:380,throttle:290,sens:6.3,expo:0.38,cam:15,cross:3.5,
     spread:0.8,blocks:0,pillars:0,mega:2,ultra:2,scaff:11,sky:16,flowers:15,flowerScale:6,stars:0,
     wireframes:false});
 }
 
 function applyMobile(){
-  applyFullPreset({stick:250,throttle:320,sens:18,expo:0.75,cam:18,cross:2.5,
-    spread:0.7,blocks:0,pillars:0,mega:4,ultra:4,scaff:15,sky:15,flowers:5,flowerScale:6,stars:200});
+  applyFullPreset({stick:250,throttle:320,sens:18,expo:0.75,cam:20,cross:2.5,
+    spread:0.7,blocks:0,pillars:0,mega:4,ultra:4,scaff:15,sky:15,flowers:5,flowerScale:6,stars:200,wireframes:false});
 }
 
 function setFOV(deg){
@@ -1043,6 +1043,8 @@ function togglePhoneMode(on){
   updateRotateWarning();
   const vp=document.getElementById('vp-container');
   const padStatus=document.getElementById('pad-status');
+  const vpscale=document.getElementById('sl-vpscale');
+  if(vpscale){vpscale.disabled=on;vpscale.style.opacity=on?'0.35':'';vpscale.style.pointerEvents=on?'none':'';}
   if(on){
     vp.style.aspectRatio='unset';
     vp.style.maxWidth='unset';
