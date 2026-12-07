@@ -31,15 +31,26 @@ body.fake-fs > *:not(#fake-fs-host){display:none!important;}
 
 /* --- square slider-bar style: text sits inside the bar, click anywhere to set --- */
 .param{position:relative;height:30px;border:1.5px solid #ff66bb;border-radius:0;background:#00000033;overflow:hidden;}
-.param > div:first-child{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 8px;pointer-events:none;z-index:2;font-size:11px;line-height:1;}
+.param > div:first-child{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 8px;pointer-events:none;z-index:2;font-size:11px;line-height:1;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;-webkit-touch-callout:none;}
 .param > div:first-child > span:first-child{color:#fff;}
 .param > div:first-child > span:last-child{color:#ff9bd2;}
-.param > input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;z-index:1;}
+.param > input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;z-index:1;touch-action:none;}
 .param > input[type=range]::-webkit-slider-runnable-track{height:100%;background:transparent;}
 .param > input[type=range]::-moz-range-track{height:100%;background:transparent;}
-.param > input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:3px;height:30px;background:#ff66bb;border:none;border-radius:0;}
-.param > input[type=range]::-moz-range-thumb{width:3px;height:30px;background:#ff66bb;border:none;border-radius:0;}
+.param > input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:8px;height:30px;background:#ff66bb;border:none;border-radius:0;box-shadow:0 0 6px #ff66bbaa;}
+.param > input[type=range]::-moz-range-thumb{width:8px;height:30px;background:#ff66bb;border:none;border-radius:0;box-shadow:0 0 6px #ff66bbaa;}
 .param > input[type=range]::-moz-range-progress{background:rgba(255,102,187,0.22);height:100%;}
+
+/* --- mobile mode: larger UI, bigger slider buttons, smaller viewport --- */
+body.phone-mode-on .param{height:42px;}
+body.phone-mode-on .param > div:first-child{font-size:14px;padding:0 12px;}
+body.phone-mode-on .param > input[type=range]::-webkit-slider-thumb{width:14px;height:42px;}
+body.phone-mode-on .param > input[type=range]::-moz-range-thumb{width:14px;height:42px;}
+body.phone-mode-on .panel{font-size:14px;}
+body.phone-mode-on .sec-title{font-size:15px;}
+body.phone-mode-on summary{padding:10px 8px;}
+body.phone-mode-on input[type=checkbox]{width:22px;height:22px;}
+body.phone-mode-on button{font-size:13px;padding:8px 12px;}
 details.panel{padding:0;}
 details.panel > summary{padding:10px 12px;cursor:pointer;list-style:none;display:flex;align-items:center;user-select:none;gap:8px;}
 details.panel > summary::-webkit-details-marker{display:none;}
@@ -109,8 +120,9 @@ details.nested[open] > summary::before{transform:rotate(90deg);}
   <div style="position:absolute;left:0;display:flex;gap:6px;">
     <button onclick="applyPreset({sens:25.0,throttle:450,expo:0.60,cam:35,dead:0.002})" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">うちは好き</button>
     <button onclick="applyVeruschka()" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">Veruschka&lt;3</button>
+    <button onclick="applyMobile()" style="font-family:'Space Mono',monospace;font-size:11px;padding:4px 10px;border-radius:6px;background:#ff66bb22;border:0.5px solid #ff66bb55;color:#ff88cc;cursor:pointer;">Mobile</button>
   </div>
-  <div style="text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb88;letter-spacing:0.18em;">v 1.3.8</div>
+  <div style="text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#ff66bb88;letter-spacing:0.18em;">v 1.4.0</div>
 </div>
 
 </div>
@@ -468,40 +480,47 @@ function setSlider(id,v,label,txt){
   if(label){const l=document.getElementById(label);if(l)l.textContent=txt;}
 }
 
-function applyVeruschka(){
+function applyFullPreset(p){
   // phone mode on
   const cb=document.getElementById('phone-mode');
   if(cb&&!cb.checked){cb.checked=true;togglePhoneMode(true);}
-  // stick area size
-  setStickSize(380); setSlider('sl-sticksz',380);
-  // motor strength
-  sens.throttle=290; setSlider('sl-throttle',290,'sv-throttle','290');
-  // sens + expo (all)
-  setRateAll(6.3);
+  setStickSize(p.stick); setSlider('sl-sticksz',p.stick);
+  sens.throttle=p.throttle; setSlider('sl-throttle',p.throttle,'sv-throttle',String(p.throttle));
+  setRateAll(p.sens);
   const rateAll=document.querySelector('input[oninput^="setRateAll"]');
-  if(rateAll){rateAll.value=6.3;paintSlider(rateAll);}
-  setExpoAll(0.38);
+  if(rateAll){rateAll.value=p.sens;paintSlider(rateAll);}
+  setExpoAll(p.expo);
   const expoAll=document.querySelector('input[oninput^="setExpoAll"]');
-  if(expoAll){expoAll.value=0.38;paintSlider(expoAll);}
-  // cam + crosshair
-  setCamAngle(15); setSlider('sl-camangle',15);
-  setCrosshairSize(3.5); setSlider('sl-cross',3.5);
-  // environment
-  env.spreadRadius=0.8;   setSlider('sl-evspr',0.8,'sv-evspr','0.80');
-  env.blockCount=0;       setSlider('sl-evbc',0,'sv-evbc','0');
-  env.pillarCount=0;      setSlider('sl-evpc',0,'sv-evpc','0');
-  env.megaCount=2;        setSlider('sl-evmc',2,'sv-evmc','2');
-  env.ultraCount=2;       setSlider('sl-evuc',2,'sv-evuc','2');
-  env.scaffoldCount=11;   setSlider('sl-evsc',11,'sv-evsc','11');
-  env.skyScaffoldCount=16;setSlider('sl-evssc',16,'sv-evssc','16');
-  env.flowerCount=15;     setSlider('sl-evfc',15,'sv-evfc','15');
-  env.flowerScale=6;      setSlider('sl-evfs',6,'sv-evfs','6.00');
-  env.starCount=0;        setSlider('sl-evstc',0,'sv-evstc','0');
-  // wireframes off
-  env.wireframes=false;
-  const wf=document.getElementById('cb-wireframes');
-  if(wf) wf.checked=false;
+  if(expoAll){expoAll.value=p.expo;paintSlider(expoAll);}
+  setCamAngle(p.cam); setSlider('sl-camangle',p.cam);
+  setCrosshairSize(p.cross); setSlider('sl-cross',p.cross);
+  env.spreadRadius=p.spread;   setSlider('sl-evspr',p.spread,'sv-evspr',p.spread.toFixed(2));
+  env.blockCount=p.blocks;     setSlider('sl-evbc',p.blocks,'sv-evbc',String(p.blocks));
+  env.pillarCount=p.pillars;   setSlider('sl-evpc',p.pillars,'sv-evpc',String(p.pillars));
+  env.megaCount=p.mega;        setSlider('sl-evmc',p.mega,'sv-evmc',String(p.mega));
+  env.ultraCount=p.ultra;      setSlider('sl-evuc',p.ultra,'sv-evuc',String(p.ultra));
+  env.scaffoldCount=p.scaff;   setSlider('sl-evsc',p.scaff,'sv-evsc',String(p.scaff));
+  env.skyScaffoldCount=p.sky;  setSlider('sl-evssc',p.sky,'sv-evssc',String(p.sky));
+  env.flowerCount=p.flowers;   setSlider('sl-evfc',p.flowers,'sv-evfc',String(p.flowers));
+  env.flowerScale=p.flowerScale;setSlider('sl-evfs',p.flowerScale,'sv-evfs',p.flowerScale.toFixed(2));
+  env.starCount=p.stars;       setSlider('sl-evstc',p.stars,'sv-evstc',String(p.stars));
+  if('wireframes' in p){
+    env.wireframes=p.wireframes;
+    const wf=document.getElementById('cb-wireframes');
+    if(wf) wf.checked=p.wireframes;
+  }
   regenerateEnvironment();
+}
+
+function applyVeruschka(){
+  applyFullPreset({stick:250,throttle:280,sens:18,expo:0.75,cam:15,cross:2.5,
+    spread:0.8,blocks:0,pillars:0,mega:2,ultra:2,scaff:11,sky:16,flowers:15,flowerScale:6,stars:0,
+    wireframes:false});
+}
+
+function applyMobile(){
+  applyFullPreset({stick:250,throttle:320,sens:18,expo:0.75,cam:20,cross:2.5,
+    spread:0.7,blocks:0,pillars:0,mega:4,ultra:4,scaff:15,sky:15,flowers:5,flowerScale:6,stars:200});
 }
 
 function setFOV(deg){
@@ -1020,6 +1039,7 @@ window.addEventListener('orientationchange',updateRotateWarning);
 
 function togglePhoneMode(on){
   phoneModeOn=on;
+  document.body.classList.toggle('phone-mode-on',on);
   updateRotateWarning();
   const vp=document.getElementById('vp-container');
   const padStatus=document.getElementById('pad-status');
@@ -1027,7 +1047,7 @@ function togglePhoneMode(on){
     vp.style.aspectRatio='unset';
     vp.style.maxWidth='unset';
     vp.style.width='100%';
-    vp.style.height='80vh';
+    vp.style.height='55vh';
     showTouchControls(true);
     padStatus.style.display='none';
   }else{
